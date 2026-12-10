@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+/* shadcn zinc, dark. Text stays a little below white */
+:root {
+  --radius: 0.625rem;
+  --background: #09090b;
+  --foreground: #e4e4e7;
+  --card: #0f0f12;
+  --card-foreground: #e4e4e7;
+  --popover: #0f0f12;
+  --popover-foreground: #e4e4e7;
+  --primary: #e4e4e7;
+  --primary-foreground: #18181b;
+  --secondary: #27272a;
+  --secondary-foreground: #e4e4e7;
+  --muted: #18181b;
+  --muted-foreground: #a1a1aa;
+  --accent: #27272a;
+  --accent-foreground: #e4e4e7;
+  --destructive: #ef4444;
+  --border: #27272a;
+  --input: #27272a;
+  --ring: #52525b;
+}
+
+@theme inline {
+  --font-sans: 'Geist Variable', 'Segoe UI', Arial, sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+/* everything is sized in rem: the panel scales with the game resolution */
+:root { font-size: min(.8333vw, 1.8vh); }
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  html, body, #root { height: 100%; background: transparent; margin: 0; overflow: hidden; }
+  body { @apply text-foreground font-sans antialiased; user-select: none; }
+  input, textarea { user-select: text; }
+  ::-webkit-scrollbar { width: 0; height: 0; }
+  .tabular { font-variant-numeric: tabular-nums; }
+}

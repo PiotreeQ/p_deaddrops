@@ -1,0 +1,12 @@
+{
+    "key_panel": "Otwórz panel",
+    "ui_title": "Panel",
+    "ui_subtitle": "React + shadcn w FiveM",
+    "ui_close": "Zamknij",
+    "ui_name": "Nazwa",
+    "ui_name_placeholder": "Wpisz coś",
+    "ui_send": "Wyślij do serwera",
+    "ui_sent": "Serwer odpowiedział: %s",
+    "error_invalid": "Coś tu się nie zgadza.",
+    "error_busy": "Zwolnij trochę."
+}
