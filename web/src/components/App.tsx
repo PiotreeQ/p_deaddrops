@@ -1,85 +1,56 @@
-import { useEffect, useState } from 'react';
-import { Send, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input, Label } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { useNuiEvent } from '@/hooks/useNuiEvent';
-import { fetchNui } from '@/utils/fetchNui';
+import { useEffect } from 'react';
+import Phone from '@/phone/Phone';
 import { debugData } from '@/utils/debugData';
 import { isEnvBrowser } from '@/utils/misc';
-import { setLocale, t } from '@/lib/locale';
+import { OpenData, Key } from '@/phone/types';
+import en from '../../../locales/en.json';
 
-interface OpenData {
-    locale: Record<string, string>;
-    name: string;
-}
-
-// browser preview (pnpm start)
+// browser preview (pnpm start): sample data, arrows / Enter / Backspace work on the keyboard
 debugData<OpenData>([{
-    action: 'open',
-    data: {
-        name: 'John Doe',
-        locale: { ui_title: 'Panel', ui_subtitle: 'React + shadcn in FiveM', ui_close: 'Close', ui_name: 'Name', ui_name_placeholder: 'Type something', ui_send: 'Send to the server', ui_sent: 'The server answered: %s' },
+  action: 'open',
+  data: {
+    theme: (new URLSearchParams(location.search).get('theme') as OpenData['theme']) || 'classic',
+    locale: en,
+    clock: '23:47',
+    unread: 2,
+    number: '4471',
+    job: {
+      title: 'Duo job', from: 'BROKER', step: 'Grab 2 packages', place: 'Grove St, Davis', left: 1320, stop: 1,
+      code: '0815', role: 'Runner', invite: true, condition: 'Night only', tail: false,
     },
-}]);
+    reputation: {
+      level: 2, points: 14, done: 6,
+      contacts: [
+        { id: 'broker', name: 'BROKER', level: 1, points: 2, next: 10, done: 1 },
+        { id: 'fence', name: 'FENCE', level: 1, points: 0, next: 10, done: 0 },
+        { id: 'fixer', name: 'FIXER', level: 3, points: 34, next: 60, done: 17 },
+        { id: 'supplier', name: 'SUPPLIER', level: 2, points: 12, next: 30, done: 6 },
+      ],
+    },
+    messages: [
+      { id: 3, from: 'FIXER', time: '23:41', title: 'Courier job', read: false, offer: 3, body: 'Package waiting at Grove St, Davis. Take it where I say next. 15 min. Pays $2,400.' },
+      { id: 2, from: 'SUPPLIER', time: '23:12', title: 'Buy offer', read: false, offer: 2, body: 'I have 3x Lockpick for $450. Leave the cash at Strawberry Ave, Davis. 15 min.' },
+      { id: 1, from: 'FIXER', time: '22:58', title: 'Message', read: true, done: true, body: 'Pleasure doing business. Delete this.' },
+    ],
+  },
+}], 300);
 
-const App: React.FC = () => {
-    const [data, setData] = useState<OpenData | null>(null);
-    const [value, setValue] = useState('');
-    const [answer, setAnswer] = useState<{ ok: boolean; text: string } | null>(null);
+const KEYS: Record<string, Key> = {
+  ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'select', Backspace: 'back', Escape: 'back',
+};
 
-    useNuiEvent<OpenData>('open', (d) => {
-        setLocale(d.locale);
-        setAnswer(null);
-        setData(d);
-    });
-    useNuiEvent('close', () => setData(null));
-
-    const close = () => {
-        if (isEnvBrowser()) setData(null);
-        else fetchNui('close');
+const App = () => {
+  useEffect(() => {
+    if (!isEnvBrowser()) return;
+    const onKey = (e: KeyboardEvent) => {
+      const key = KEYS[e.key];
+      if (key) window.dispatchEvent(new MessageEvent('message', { data: { action: 'key', data: key } }));
     };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
-    useEffect(() => {
-        const onKey = (e: KeyboardEvent) => { if (e.code === 'Escape' && data) close(); };
-        window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
-    }, [data]);
-
-    const send = async () => {
-        const res = await fetchNui<{ ok?: boolean; value?: string; error?: string }>('send', { value }, { ok: true, value: value.toUpperCase() });
-        setAnswer(res?.ok ? { ok: true, text: t('ui_sent', res.value ?? '') } : { ok: false, text: res?.error ?? '' });
-    };
-
-    if (!data) return null;
-    return (
-        <div className="absolute inset-0 flex items-center justify-center">
-            <div className="flex w-[28rem] flex-col rounded-xl border bg-card text-card-foreground">
-                <div className="flex items-center justify-between border-b px-5 py-3.5">
-                    <div>
-                        <h1 className="text-base font-semibold">{t('ui_title')}</h1>
-                        <p className="text-xs text-muted-foreground">{t('ui_subtitle')}</p>
-                    </div>
-                    <button aria-label={t('ui_close')} onClick={close} className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
-                        <X className="size-4" />
-                    </button>
-                </div>
-                <div className="flex flex-col gap-3 p-5">
-                    <Badge variant="gray" className="self-start">{data.name}</Badge>
-                    <div className="flex flex-col gap-1.5">
-                        <Label htmlFor="value">{t('ui_name')}</Label>
-                        <Input id="value" maxLength={32} placeholder={t('ui_name_placeholder')} value={value}
-                            onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send()} />
-                    </div>
-                    {answer && <p className={answer.ok ? 'text-sm text-muted-foreground' : 'text-sm text-destructive'}>{answer.text}</p>}
-                </div>
-                <div className="flex justify-end gap-2 border-t px-5 py-3">
-                    <Button variant="outline" onClick={close}>{t('ui_close')}</Button>
-                    <Button onClick={send} disabled={!value.trim()}><Send />{t('ui_send')}</Button>
-                </div>
-            </div>
-        </div>
-    );
+  return <Phone />;
 };
 
 export default App;

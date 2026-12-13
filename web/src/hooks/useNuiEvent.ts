@@ -1,5 +1,5 @@
-import { MutableRefObject, useEffect, useRef } from "react";
-import { noop } from "../utils/misc";
+import { MutableRefObject, useEffect, useRef } from 'react';
+import { noop } from '../utils/misc';
 
 interface NuiMessageData<T = unknown> {
   action: string;
@@ -9,41 +9,32 @@ interface NuiMessageData<T = unknown> {
 type NuiHandlerSignature<T> = (data: T) => void;
 
 /**
- * A hook that manage events listeners for receiving data from the client scripts
- * @param action The specific `action` that should be listened for.
- * @param handler The callback function that will handle data relayed by this hook
+ * Listens for one `action` sent from Lua. Works for NUI (objects) and DUI (JSON strings) alike.
  *
  * @example
- * useNuiEvent<{visibility: true, wasVisible: 'something'}>('setVisible', (data) => {
- *   // whatever logic you want
- * })
- *
- **/
-
-export const useNuiEvent = <T = unknown>(
-  action: string,
-  handler: (data: T) => void,
-) => {
+ * useNuiEvent<{ clock: string }>('clock', (data) => setClock(data.clock))
+ */
+export const useNuiEvent = <T = unknown>(action: string, handler: (data: T) => void) => {
   const savedHandler: MutableRefObject<NuiHandlerSignature<T>> = useRef(noop);
 
-  // Make sure we handle for a reactive handler
   useEffect(() => {
     savedHandler.current = handler;
   }, [handler]);
 
   useEffect(() => {
-    const eventListener = (event: MessageEvent<NuiMessageData<T>>) => {
-      const { action: eventAction, data } = event.data;
-
-      if (savedHandler.current) {
-        if (eventAction === action) {
-          savedHandler.current(data);
+    const eventListener = (event: MessageEvent<NuiMessageData<T> | string>) => {
+      let message = event.data;
+      if (typeof message === 'string') {
+        try {
+          message = JSON.parse(message) as NuiMessageData<T>;
+        } catch {
+          return;
         }
       }
+      if (message && message.action === action) savedHandler.current(message.data);
     };
 
-    window.addEventListener("message", eventListener);
-    // Remove Event Listener on component cleanup
-    return () => window.removeEventListener("message", eventListener);
+    window.addEventListener('message', eventListener);
+    return () => window.removeEventListener('message', eventListener);
   }, [action]);
 };
